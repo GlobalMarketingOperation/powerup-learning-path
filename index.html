@@ -11,6 +11,14 @@ h1 { margin-bottom:10px; }
 .progress-bar { height:20px; width:0%; background:#43d18d; transition:0.3s; }
 .progress-text { margin-top:10px; margin-bottom:30px; }
 .course-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:20px; }
+.path-title {
+    grid-column: 1 / -1;
+    font-size: 22px;
+    font-weight: bold;
+    color: #43d18d;
+    margin-top: 10px;
+    margin-bottom: 0;
+}
 .course-card { background:#2a2a2a; border-radius:8px; padding:20px; cursor:pointer; transition:.2s; }
 .course-card:hover { transform:translateY(-3px); }
 .course-card.completed { background:#43d18d; color:black; }
@@ -94,7 +102,23 @@ const courseGrid = document.getElementById("courseGrid");
 
 function createCourses() {
     courseGrid.innerHTML = "";
+
     courses.forEach(course => {
+
+        if (course.id === 1) {
+            const title = document.createElement("div");
+            title.className = "path-title";
+            title.textContent = "Build the foundation";
+            courseGrid.appendChild(title);
+        }
+
+        if (course.id === 6) {
+            const title = document.createElement("div");
+            title.className = "path-title";
+            title.textContent = "Activate and measure";
+            courseGrid.appendChild(title);
+        }
+
         const completed = localStorage.getItem("course_" + course.id) === "completed";
         const card = document.createElement("div");
         card.className = "course-card" + (completed ? " completed" : "");
@@ -113,6 +137,7 @@ function createCourses() {
             </div>`;
         courseGrid.appendChild(card);
     });
+
     updateProgress();
     updateGiveawayState();
 }
