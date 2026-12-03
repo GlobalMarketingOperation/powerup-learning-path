@@ -12,16 +12,20 @@ h1 { margin-bottom:10px; }
 .progress-text { margin-top:10px; margin-bottom:30px; }
 .course-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:20px; }
 .path-title {
-    grid-column: 1 / -1;
-    font-size: 22px;
-    font-weight: bold;
-    color: #43d18d;
-    margin-top: 10px;
-    margin-bottom: 0;
+ grid-column: 1 / -1;
+ justify-self: start;
+ font-size: 18px;
+ font-weight: bold;
+ text-transform: uppercase;
+ letter-spacing: 1px;
+ padding: 8px 18px;
+ border-radius: 6px;
+ margin-top: 10px;
+ margin-bottom: 0;
 }
 .course-card { background:#2a2a2a; border-radius:8px; padding:20px; cursor:pointer; transition:.2s; }
 .course-card:hover { transform:translateY(-3px); }
-.course-card.completed { background:#43d18d; color:black; }
+.course-card.completed { box-shadow: inset 0 0 0 3px #ffffff; }
 .course-number { font-weight:bold; margin-right:5px; }
 .actions { margin-top:15px; }
 button { background:white; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; margin-right:8px; }
@@ -32,6 +36,18 @@ button:disabled { opacity:.4; cursor:not-allowed; }
 /* NEW: Undo button */
 .undo-btn { background:transparent; color:black; border:1px solid black; }
 .undo-btn:hover { background:rgba(0,0,0,.1); }
+
+/* Session colors (title + course cards) */
+.foundations { background:#d36fd6; color:#ffffff; }
+.prepare     { background:#000000; color:#ffffff; border:1px solid #555555; }
+.brief       { background:#4f8fdc; color:#ffffff; }
+.build       { background:#dbe8f8; color:#000000; }
+.activate    { background:#8fe08a; color:#000000; }
+.learn       { background:#4fd34a; color:#000000; }
+
+/* Undo button visible on dark cards */
+.foundations .undo-btn, .prepare .undo-btn, .brief .undo-btn { color:#ffffff; border-color:#ffffff; }
+.build button:not(.undo-btn) { border:1px solid #9bb3d1; }
 
 /* Prize draw section */
 .giveaway { margin-top:40px; background:#1F1F1F; border:2px solid #43d18d; border-radius:12px; padding:25px; max-width:1200px; }
@@ -52,191 +68,197 @@ button:disabled { opacity:.4; cursor:not-allowed; }
 <h1>🚀 Power-Up Learning Journey</h1>
 
 <div class="progress-container">
-    <div class="progress-bar" id="progressBar"></div>
+ <div class="progress-bar" id="progressBar"></div>
 </div>
 <div class="progress-text" id="progressText">0% Completed</div>
 <div class="course-grid" id="courseGrid"></div>
 
 <!-- Prize draw section -->
 <div class="giveaway" id="giveaway">
-    <h2>🏎️ Win a Mercedes-AMG PETRONAS F1 Team cap or T-shirt!</h2>
-    <p>
-        Do you want the chance to win a <strong>special Mercedes-AMG PETRONAS F1 Team cap or T-shirt</strong>
-        ? Finish at least one Power-Up course
-        and add your email in the box below.
-    </p>
-    <p class="small-print">
-        Please note: by sharing your email, you agree that it will be used only to send you
-        information about the prize draw and to contact you if you win.
-        The prize draw takes place once a month.
-    </p>
+ <h2>🏎️ Win a Mercedes-AMG PETRONAS F1 Team cap or T-shirt!</h2>
+ <p>
+ Do you want the chance to win a <strong>special Mercedes-AMG PETRONAS F1 Team cap or T-shirt</strong>
+ ? Finish at least one Power-Up course
+ and add your email in the box below.
+ </p>
+ <p class="small-print">
+ Please note: by sharing your email, you agree that it will be used only to send you
+ information about the prize draw and to contact you if you win.
+ The prize draw takes place once a month.
+ </p>
 
-    <div class="email-row">
-        <input type="email" id="giveawayEmail" placeholder="your.name@signify.com" aria-label="Your email">
-        <button type="button" id="giveawayButton" onclick="submitGiveaway()">Join the Prize Draw</button>
-    </div>
+ <div class="email-row">
+ <input type="email" id="giveawayEmail" placeholder="your.name@signify.com" aria-label="Your email">
+ <button type="button" id="giveawayButton" onclick="submitGiveaway()">Join the Prize Draw</button>
+ </div>
 
-    <label class="consent">
-        <input type="checkbox" id="giveawayConsent">
-        I agree that my email is used only for this prize draw.
-    </label>
+ <label class="consent">
+ <input type="checkbox" id="giveawayConsent">
+ I agree that my email is used only for this prize draw.
+ </label>
 
-    <div class="giveaway-message" id="giveawayMessage" aria-live="polite"></div>
+ <div class="giveaway-message" id="giveawayMessage" aria-live="polite"></div>
 </div>
 
 <script>
 const FLOW_URL = "https://0458ee4aa906e0628640d9914f2d48.4c.environment.api.powerplatform.com/powerautomate/automations/direct/cu/11/workflows/f9a80b1b49ff474a94bc0e429a4ad180/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=V2KkkwbJeGPGyCv8WqbrR6-ASLlCswXuNwJQLC-p3E8";
 
+const sessionNames = {
+ foundations: "Foundations",
+ prepare: "Prepare",
+ brief: "Brief",
+ build: "Build",
+ activate: "Activate",
+ learn: "Learn"
+};
+
 const courses = [
- { id:1, name:"Marketing Fundamentals", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Power-Up-Marketing-Fundamentals.aspx" },
- { id:2, name:"Market Research in Marketing and Advertising", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Power-Up%20Market%20Research%20in%20Marketing%20and%20Advertising.aspx?source=FromArticle" },
- { id:3, name:"SEO Basic", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Power-Up%20Search%20-%20SEO%20Basic.aspx" },
- { id:4, name:"AI Visibility", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Power-Up--AI---AI-Visibility.aspx" },
- { id:5, name:"Briefs with Impact", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Power-Up%20Content%20House%20-%20Briefs%20with%20Impact.aspx" },
- { id:6, name:"Paid Social Media — General", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Power-Up%20Paid%20Social%20Media%20-%20General.aspx" },
- { id:7, name:"Marketing Effectiveness", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Marketing%20Effectiveness%20-%20Domain%20page.aspx" },
- { id:8, name:"Introduction to DMS", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Power-Up%20Introduction%20to%20DMS.aspx" }
+ { id:1,  session:"foundations", name:"Marketing Fundamentals", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Power-Up-Marketing-Fundamentals.aspx" },
+ { id:2,  session:"foundations", name:"Product Management", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Product-Marketing-Domain-page.aspx" },
+ { id:3,  session:"foundations", name:"SEO Basic", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Power-Up%20Search%20-%20SEO%20Basic.aspx" },
+ { id:4,  session:"prepare",     name:"Market Research in Marketing and Advertising", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Power-Up%20Market%20Research%20in%20Marketing%20and%20Advertising.aspx?source=FromArticle" },
+ { id:5,  session:"brief",       name:"Briefs with Impact", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Power-Up%20Content%20House%20-%20Briefs%20with%20Impact.aspx" },
+ { id:6,  session:"build",       name:"Introduction to DMS", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Power-Up%20Introduction%20to%20DMS.aspx" },
+ { id:7,  session:"build",       name:"Product Content Management: SAL training", url:"PASTE_LINK_HERE" },
+ { id:8,  session:"activate",    name:"Quick Data Bites", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Small-bites.aspx" },
+ { id:9,  session:"activate",    name:"Quick Social Media Bites", url:"https://share.lighting.com/teams/GlobalBrandMarketing/Power-Up/SitePages/Power-Up--Quick-Social-Media-Bites.aspx" },
+ { id:10, session:"learn",       name:"Insights & Analytics: Tool Training section", url:"PASTE_LINK_HERE" }
 ];
 
 const courseGrid = document.getElementById("courseGrid");
 
 function createCourses() {
-    courseGrid.innerHTML = "";
+ courseGrid.innerHTML = "";
+ let lastSession = "";
 
-    courses.forEach(course => {
+ courses.forEach(course => {
 
-        if (course.id === 1) {
-            const title = document.createElement("div");
-            title.className = "path-title";
-            title.textContent = "Build the foundation";
-            courseGrid.appendChild(title);
-        }
+ if (course.session !== lastSession) {
+ const title = document.createElement("div");
+ title.className = "path-title " + course.session;
+ title.textContent = sessionNames[course.session];
+ courseGrid.appendChild(title);
+ lastSession = course.session;
+ }
 
-        if (course.id === 6) {
-            const title = document.createElement("div");
-            title.className = "path-title";
-            title.textContent = "Activate and measure";
-            courseGrid.appendChild(title);
-        }
+ const completed = localStorage.getItem("course_" + course.id) === "completed";
+ const card = document.createElement("div");
+ card.className = "course-card " + course.session + (completed ? " completed" : "");
+ card.innerHTML = `
+ <div>
+ ${completed ? "✅" : "⬜"}
+ <span class="course-number">${course.id}.</span>
+ ${course.name}
+ </div>
+ <div class="actions">
+ <button type="button" onclick="openCourse('${course.url}')">Start Course</button>
+ ${completed
+ ? `<button type="button" class="undo-btn" onclick="undoCourse(${course.id})">↩ Undo</button>
+ <div class="completed-label">Completed</div>`
+ : `<button type="button" onclick="completeCourse(${course.id})">Mark Complete</button>`}
+ </div>`;
+ courseGrid.appendChild(card);
+ });
 
-        const completed = localStorage.getItem("course_" + course.id) === "completed";
-        const card = document.createElement("div");
-        card.className = "course-card" + (completed ? " completed" : "");
-        card.innerHTML = `
-            <div>
-                ${completed ? "✅" : "⬜"}
-                <span class="course-number">${course.id}.</span>
-                ${course.name}
-            </div>
-            <div class="actions">
-                <button type="button" onclick="openCourse('${course.url}')">Start Course</button>
-                ${completed
-                    ? `<button type="button" class="undo-btn" onclick="undoCourse(${course.id})">↩ Undo</button>
-                       <div class="completed-label">Completed</div>`
-                    : `<button type="button" onclick="completeCourse(${course.id})">Mark Complete</button>`}
-            </div>`;
-        courseGrid.appendChild(card);
-    });
-
-    updateProgress();
-    updateGiveawayState();
+ updateProgress();
+ updateGiveawayState();
 }
 
 function openCourse(url) {
-    window.open(url, "_blank");
+ window.open(url, "_blank");
 }
 
 // Mark a course complete — saved locally only, no email needed
 function completeCourse(id) {
-    localStorage.setItem("course_" + id, "completed");
-    createCourses();
+ localStorage.setItem("course_" + id, "completed");
+ createCourses();
 }
 
 // NEW: Remove the "completed" status from a course
 function undoCourse(id) {
-    localStorage.removeItem("course_" + id);
-    createCourses();
+ localStorage.removeItem("course_" + id);
+ createCourses();
 }
 
 function getCompletedCourses() {
-    return courses.filter(c => localStorage.getItem("course_" + c.id) === "completed");
+ return courses.filter(c => localStorage.getItem("course_" + c.id) === "completed");
 }
 
 function updateProgress() {
-    const completed = getCompletedCourses().length;
-    const percentage = Math.round(completed / courses.length * 100);
-    document.getElementById("progressBar").style.width = percentage + "%";
-    document.getElementById("progressText").innerHTML =
-        `✅ ${completed} of ${courses.length} completed (${percentage}%)`;
+ const completed = getCompletedCourses().length;
+ const percentage = Math.round(completed / courses.length * 100);
+ document.getElementById("progressBar").style.width = percentage + "%";
+ document.getElementById("progressText").innerHTML =
+ `✅ ${completed} of ${courses.length} completed (${percentage}%)`;
 }
 
 // Button is only active after at least one course is completed
 function updateGiveawayState() {
-    const hasCompleted = getCompletedCourses().length > 0;
-    const button = document.getElementById("giveawayButton");
-    const message = document.getElementById("giveawayMessage");
-    button.disabled = !hasCompleted;
-    if (!hasCompleted) {
-        message.className = "giveaway-message";
-        message.textContent = "Complete at least one course to unlock the prize draw.";
-    } else if (message.textContent.startsWith("Complete at least")) {
-        message.textContent = "";
-    }
+ const hasCompleted = getCompletedCourses().length > 0;
+ const button = document.getElementById("giveawayButton");
+ const message = document.getElementById("giveawayMessage");
+ button.disabled = !hasCompleted;
+ if (!hasCompleted) {
+ message.className = "giveaway-message";
+ message.textContent = "Complete at least one course to unlock the prize draw.";
+ } else if (message.textContent.startsWith("Complete at least")) {
+ message.textContent = "";
+ }
 }
 
 function showGiveawayMessage(text, type) {
-    const message = document.getElementById("giveawayMessage");
-    message.className = "giveaway-message " + type;
-    message.textContent = text;
+ const message = document.getElementById("giveawayMessage");
+ message.className = "giveaway-message " + type;
+ message.textContent = text;
 }
 
 async function submitGiveaway() {
-    const completedCourses = getCompletedCourses();
-    const emailInput = document.getElementById("giveawayEmail");
-    const consent = document.getElementById("giveawayConsent");
-    const button = document.getElementById("giveawayButton");
-    const email = emailInput.value.trim().toLowerCase();
+ const completedCourses = getCompletedCourses();
+ const emailInput = document.getElementById("giveawayEmail");
+ const consent = document.getElementById("giveawayConsent");
+ const button = document.getElementById("giveawayButton");
+ const email = emailInput.value.trim().toLowerCase();
 
-    if (completedCourses.length === 0) {
-        showGiveawayMessage("Complete at least one course to join the prize draw.", "error");
-        return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showGiveawayMessage("Please enter a valid email address.", "error");
-        return;
-    }
-    if (!consent.checked) {
-        showGiveawayMessage("Please tick the box to agree before joining.", "error");
-        return;
-    }
+ if (completedCourses.length === 0) {
+ showGiveawayMessage("Complete at least one course to join the prize draw.", "error");
+ return;
+ }
+ if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+ showGiveawayMessage("Please enter a valid email address.", "error");
+ return;
+ }
+ if (!consent.checked) {
+ showGiveawayMessage("Please tick the box to agree before joining.", "error");
+ return;
+ }
 
-    button.disabled = true;
-    try {
-        const response = await fetch(FLOW_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                userEmail: email,
-                courseId: completedCourses.length,
-                courseName: completedCourses.map(c => c.name).join("; "),
-                status: "Prize Draw Entry"
-            })
-        });
+ button.disabled = true;
+ try {
+ const response = await fetch(FLOW_URL, {
+ method: "POST",
+ headers: { "Content-Type": "application/json" },
+ body: JSON.stringify({
+ userEmail: email,
+ courseId: completedCourses.length,
+ courseName: completedCourses.map(c => c.name).join("; "),
+ status: "Prize Draw Entry"
+ })
+ });
 
-        if (response.ok) {
-            showGiveawayMessage("🎉 You're in! Good luck in this month's prize draw.", "success");
-            emailInput.value = "";
-            consent.checked = false;
-        } else {
-            console.error(await response.text());
-            showGiveawayMessage("Something went wrong. Please try again later.", "error");
-        }
-    } catch (error) {
-        console.error(error);
-        showGiveawayMessage("Something went wrong. Please try again later.", "error");
-    } finally {
-        button.disabled = getCompletedCourses().length === 0;
-    }
+ if (response.ok) {
+ showGiveawayMessage("🎉 You're in! Good luck in this month's prize draw.", "success");
+ emailInput.value = "";
+ consent.checked = false;
+ } else {
+ console.error(await response.text());
+ showGiveawayMessage("Something went wrong. Please try again later.", "error");
+ }
+ } catch (error) {
+ console.error(error);
+ showGiveawayMessage("Something went wrong. Please try again later.", "error");
+ } finally {
+ button.disabled = getCompletedCourses().length === 0;
+ }
 }
 
 createCourses();
